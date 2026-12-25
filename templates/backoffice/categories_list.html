@@ -1,0 +1,38 @@
+{% extends "backoffice/base_admin.html" %}
+
+{% block admin_content %}
+<div class="grid-2">
+  <div class="panel">
+    <h2>Catégories ({{ categories|length }})</h2>
+    <div class="table-wrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Nom</th><th>Sous-titre</th><th>Produits</th></tr></thead>
+        <tbody>
+          {% for c in categories %}
+            <tr>
+              <td><strong>{{ c.name }}</strong></td>
+              <td>{{ c.subtitle }}</td>
+              <td>{{ c.products_count }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <form class="panel" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <h2>Nouvelle catégorie</h2>
+    <div style="margin-top:12px">
+      {% for field in form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button class="btn" type="submit">Ajouter</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

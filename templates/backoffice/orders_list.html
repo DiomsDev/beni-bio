@@ -1,0 +1,83 @@
+{% extends "backoffice/base_admin.html" %}
+{% load humanize %}
+
+{% block admin_content %}
+<div class="panel">
+  <div class="panel-head">
+    <h2>Gestion des commandes</h2>
+    <form method="get" style="display:flex;gap:8px">
+      <select name="status" onchange="this.form.submit()" style="border:1px solid var(--line);border-radius:8px;padding:7px 10px">
+        <option value="">Tous les statuts</option>
+        {% for code, label in status_choices %}
+          <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>N°</th>
+          <th>Client</th>
+          <th>Zone & Adresse</th>
+          <th>Total</th>
+          <th>Paiement</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+          <tr>
+            <td><strong>{{ o.order_number }}</strong><br><small style="color:var(--muted)">{{ o.created_at|date:"d/m/Y H:i" }}</small></td>
+            <td>{{ o.customer_name }}<br><small style="color:var(--muted)">{{ o.customer_phone }}</small></td>
+            <td>{{ o.delivery_zone.name }}<br><small style="color:var(--muted)">{{ o.delivery_address|truncatechars:40 }}</small></td>
+            <td>{% if o.total_fcfa is not None %}<strong>{{ o.total_fcfa|intcomma }} FCFA</strong>{% else %}<em>À calculer</em>{% endif %}</td>
+            <td>
+              {{ o.get_payment_method_display }}
+              {% if o.payment_reference %}<br><small>Réf : {{ o.payment_reference }}</small>{% endif %}
+              {% if o.payment_validated %}<br><span class="badge green">Validé</span>{% endif %}
+            </td>
+            <td><span class="badge {% if 'attente' in o.get_status_display|lower or o.status == 'cancelled' %}red{% else %}green{% endif %}">{{ o.get_status_display }}</span></td>
+            <td>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <form method="post" action="{% url 'backoffice:order_change_status' o.pk %}" style="display:flex;gap:4px">
+                  {% csrf_token %}
+                  <select name="status" style="border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:11px">
+                    {% for code, label in status_choices %}
+                      <option value="{{ code }}" {% if o.status == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="smallbtn" type="submit">OK</button>
+                </form>
+
+                {% if o.status == "pending_shipping_quote" %}
+                  <form method="post" action="{% url 'backoffice:order_set_shipping_fee' o.pk %}" style="display:flex;gap:4px">
+                    {% csrf_token %}
+                    <input type="number" name="shipping_fee_fcfa" placeholder="Frais FCFA" min="0" required style="width:95px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:11px">
+                    <button class="smallbtn green" type="submit">Fixer frais</button>
+                  </form>
+                {% endif %}
+
+                {% if not o.payment_validated and o.delivery_zone.payment_rule == "pay_before_shipping" %}
+                  <form method="post" action="{% url 'backoffice:order_validate_payment' o.pk %}" style="display:flex;gap:4px">
+                    {% csrf_token %}
+                    <input type="text" name="payment_reference" value="{{ o.payment_reference }}" placeholder="Réf. tx" style="width:95px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:11px">
+                    <button class="smallbtn green" type="submit">Valider paiement</button>
+                  </form>
+                {% endif %}
+
+                <a class="smallbtn" href="{% url 'backoffice:order_invoice' o.pk %}">Imprimer facture</a>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" style="text-align:center;color:var(--muted)">Aucune commande.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

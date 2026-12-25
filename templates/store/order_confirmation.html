@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Commande {{ order.order_number }} — {{ SHOP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:760px">
+  <div class="card">
+    <div class="eyebrow">Commande enregistrée</div>
+    <h1 class="serif" style="color:var(--brown);margin:8px 0">Merci {{ order.customer_name }} !</h1>
+    <p>Votre numéro de commande est : <strong style="font-size:18px;color:var(--brown)">{{ order.order_number }}</strong></p>
+    <p><span class="badge {% if 'attente' in order.get_status_display|lower %}red{% else %}green{% endif %}">Statut : {{ order.get_status_display }}</span></p>
+
+    {% if order.status == "pending_shipping_quote" %}
+      <div class="notice">
+        <strong>Commande internationale :</strong> notre équipe calcule les frais de livraison pour votre destination et vous communiquera le montant total à régler avant l'expédition.
+      </div>
+    {% elif order.status == "pending_payment" %}
+      <div class="notice">
+        <strong>Paiement avant envoi :</strong> votre commande reste « En attente de paiement » jusqu'à validation manuelle de votre transaction ({{ order.get_payment_method_display }}) par l'administratrice.
+      </div>
+    {% else %}
+      <div class="notice">
+        <strong>Paiement à la livraison (Abidjan) :</strong> vous réglerez votre commande lors de la réception à l'adresse indiquée.
+      </div>
+    {% endif %}
+
+    <h3 class="serif" style="color:var(--brown)">Détails de la commande</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Produit</th><th>Qté</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+          {% for item in order.items.all %}
+            <tr>
+              <td>{{ item.product_name_snapshot }} ({{ item.variant_label_snapshot }})</td>
+              <td>{{ item.quantity }}</td>
+              <td>{{ item.line_total_fcfa|intcomma }} FCFA</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:14px">
+      <div class="sum-line"><span>Sous-total produits</span><span>{{ order.subtotal_fcfa|intcomma }} FCFA</span></div>
+      {% if order.discount_fcfa %}
+        <div class="sum-line" style="color:var(--green)"><span>Remise</span><span>− {{ order.discount_fcfa|intcomma }} FCFA</span></div>
+      {% endif %}
+      <div class="sum-line">
+        <span>Livraison ({{ order.delivery_zone.name }})</span>
+        <span>{% if order.shipping_fee_fcfa is not None %}{{ order.shipping_fee_fcfa|intcomma }} FCFA{% else %}À calculer{% endif %}</span>
+      </div>
+      <div class="sum-line total">
+        <span>Total</span>
+        <span>{% if order.total_fcfa is not None %}{{ order.total_fcfa|intcomma }} FCFA{% else %}À confirmer{% endif %}</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
+      <a class="btn green" href="{{ SHOP_WHATSAPP_URL }}?text=Bonjour%20BENI%20BIO%2C%20je%20viens%20de%20passer%20la%20commande%20{{ order.order_number }}" target="_blank" rel="noopener">
+        Contacter sur WhatsApp →
+      </a>
+      <a class="btn light" href="{% url 'catalog:home' %}">Retour à la boutique</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

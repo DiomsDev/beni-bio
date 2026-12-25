@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Passer la commande — {{ SHOP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h1 class="serif" style="color:var(--brown);margin-top:0">Finaliser votre commande</h1>
+  <p style="color:var(--muted);margin-top:-6px;margin-bottom:22px">Sans création de compte • Confirmation immédiate avec numéro de commande.</p>
+
+  <div class="grid-2">
+    <form class="card" method="post" id="checkoutForm">
+      {% csrf_token %}
+      <h2 class="serif" style="margin-top:0;color:var(--brown)">Informations de livraison</h2>
+
+      <div class="field">
+        <label for="id_customer_name">{{ form.customer_name.label }}</label>
+        {{ form.customer_name }}
+        {{ form.customer_name.errors }}
+      </div>
+      <div class="field">
+        <label for="id_customer_phone">{{ form.customer_phone.label }}</label>
+        {{ form.customer_phone }}
+        {{ form.customer_phone.errors }}
+      </div>
+      <div class="field">
+        <label for="id_delivery_zone">{{ form.delivery_zone.label }}</label>
+        {{ form.delivery_zone }}
+        {{ form.delivery_zone.errors }}
+      </div>
+      <div class="field">
+        <label for="id_delivery_address">{{ form.delivery_address.label }}</label>
+        {{ form.delivery_address }}
+        {{ form.delivery_address.errors }}
+      </div>
+
+      <div class="notice" id="paymentNotice">
+        Sélectionnez votre zone de livraison pour afficher les frais et la règle de paiement.
+      </div>
+
+      <div id="prepayBox" style="display:none">
+        <div class="field">
+          <label for="id_payment_method">{{ form.payment_method.label }}</label>
+          {{ form.payment_method }}
+        </div>
+        <div class="field">
+          <label for="id_payment_reference">{{ form.payment_reference.label }}</label>
+          {{ form.payment_reference }}
+        </div>
+      </div>
+
+      <button class="btn green" style="width:100%;margin-top:10px" type="submit">Confirmer ma commande</button>
+    </form>
+
+    <div class="card">
+      <h2 class="serif" style="margin-top:0;color:var(--brown)">Votre commande</h2>
+      {% for item in items %}
+        <div class="sum-line">
+          <span>{{ item.product.name }} ({{ item.variant.label }}) × {{ item.quantity }}</span>
+          <strong>{{ item.line_total_fcfa|intcomma }} FCFA</strong>
+        </div>
+      {% endfor %}
+      <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+      <div class="sum-line"><span>Sous-total produits</span><span>{{ subtotal|intcomma }} FCFA</span></div>
+      {% if discount %}
+        <div class="sum-line" style="color:var(--green)"><span>Remise ({{ promo.code }})</span><span>− {{ discount|intcomma }} FCFA</span></div>
+      {% endif %}
+      <div class="sum-line"><span>Frais de livraison</span><span id="sumFee">—</span></div>
+      <div class="sum-line total"><span>Total à payer</span><span id="sumTotal">{{ net_subtotal|intcomma }} FCFA</span></div>
+    </div>
+  </div>
+</div>
+
+{{ zones_json|json_script:"zones-data" }}
+{{ free_shipping_json|json_script:"free-shipping-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const zones = JSON.parse(document.getElementById("zones-data").textContent);
+  const freeCfg = JSON.parse(document.getElementById("free-shipping-data").textContent);
+  const netSubtotal = {{ net_subtotal }};
+  const zoneSelect = document.getElementById("id_delivery_zone");
+  const notice = document.getElementById("paymentNotice");
+  const prepayBox = document.getElementById("prepayBox");
+  const sumFee = document.getElementById("sumFee");
+  const sumTotal = document.getElementById("sumTotal");
+
+  function fmt(n) { return n.toLocaleString("fr-FR") + " FCFA"; }
+
+  function updateZone() {
+    const z = zones[zoneSelect.value];
+    if (!z) {
+      notice.textContent = "Sélectionnez votre zone de livraison pour afficher les frais et la règle de paiement.";
+      prepayBox.style.display = "none";
+      sumFee.textContent = "—";
+      sumTotal.textContent = fmt(netSubtotal);
+      return;
+    }
+
+    if (z.is_international || z.fee === null) {
+      notice.textContent = "International : les frais de livraison sont calculés à la main par BENI BIO après votre commande. Vous recevrez ensuite le total à payer avant l'envoi.";
+      prepayBox.style.display = "none";
+      sumFee.textContent = "À calculer par la boutique";
+      sumTotal.textContent = "À confirmer par la boutique";
+      return;
+    }
+
+    let fee = z.fee;
+    let freeApplied = false;
+    if (freeCfg.is_enabled && freeCfg.threshold && netSubtotal >= freeCfg.threshold) {
+      fee = 0;
+      freeApplied = true;
+    }
+
+    if (z.payment_rule === "pay_on_delivery") {
+      notice.textContent = "Abidjan : paiement à la livraison. " + (freeApplied ? "Livraison gratuite appliquée !" : "Frais de livraison : " + fmt(fee) + ".");
+      prepayBox.style.display = "none";
+    } else {
+      notice.textContent = "Hors Abidjan : paiement de la totalité avant l'envoi (Wave, Orange Money, MTN Money, Western Union ou autre moyen local). Saisissez votre référence de transaction si vous avez déjà effectué le paiement ; l'administratrice validera manuellement.";
+      prepayBox.style.display = "block";
+    }
+
+    sumFee.textContent = freeApplied ? "Gratuite (0 FCFA)" : fmt(fee);
+    sumTotal.textContent = fmt(netSubtotal + fee);
+  }
+
+  zoneSelect.addEventListener("change", updateZone);
+  updateZone();
+})();
+</script>
+{% endblock %}

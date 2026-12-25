@@ -1,0 +1,54 @@
+{% extends "backoffice/base_admin.html" %}
+{% load humanize %}
+
+{% block admin_content %}
+<div class="panel">
+  <div class="panel-head">
+    <h2>Zones et frais de livraison</h2>
+    <span class="badge green">Règles actives</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Zone</th><th>Frais actuels</th><th>Règle de paiement</th><th>Modifier frais</th></tr></thead>
+      <tbody>
+        {% for z in zones %}
+          <tr>
+            <td><strong>{{ z.name }}</strong></td>
+            <td>{% if z.fee_fcfa is not None %}{{ z.fee_fcfa|intcomma }} FCFA{% else %}Calculés à la main{% endif %}</td>
+            <td>{{ z.get_payment_rule_display }}</td>
+            <td>
+              {% if not z.is_international %}
+                <form method="post" style="display:flex;gap:6px">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="update_zone">
+                  <input type="hidden" name="zone_id" value="{{ z.pk }}">
+                  <input type="number" name="fee_fcfa" value="{{ z.fee_fcfa }}" min="0" style="width:95px;border:1px solid var(--line);border-radius:6px;padding:5px">
+                  <button class="smallbtn" type="submit">Enregistrer</button>
+                </form>
+              {% else %}
+                <small style="color:var(--muted)">Fixé par commande</small>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<form class="panel" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="free_shipping">
+  <h2>Livraison gratuite</h2>
+  <div class="notice">
+    Paramètre configurable, désactivé par défaut tant que le seuil n'est pas fixé.
+  </div>
+  {% for field in free_form %}
+    <div class="field" style="max-width:320px">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+    </div>
+  {% endfor %}
+  <button class="btn" type="submit">Enregistrer le seuil</button>
+</form>
+{% endblock %}

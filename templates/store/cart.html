@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Mon panier — {{ SHOP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h1 class="serif" style="color:var(--brown);margin-top:0">Votre panier</h1>
+
+  {% if items %}
+    <div class="grid-2">
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Produit</th>
+                <th>Prix unitaire</th>
+                <th>Quantité</th>
+                <th>Total</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+                <tr>
+                  <td>
+                    <strong>{{ item.product.name }}</strong><br>
+                    <small style="color:var(--muted)">{{ item.variant.label }}</small>
+                  </td>
+                  <td>{{ item.unit_price_fcfa|intcomma }} FCFA</td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <form method="post" action="{% url 'cart:update' item.variant.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="delta" value="-1">
+                        <button class="smallbtn" type="submit">−</button>
+                      </form>
+                      <strong>{{ item.quantity }}</strong>
+                      <form method="post" action="{% url 'cart:update' item.variant.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="delta" value="1">
+                        <button class="smallbtn" type="submit">+</button>
+                      </form>
+                    </div>
+                  </td>
+                  <td><strong>{{ item.line_total_fcfa|intcomma }} FCFA</strong></td>
+                  <td>
+                    <form method="post" action="{% url 'cart:remove' item.variant.pk %}">
+                      {% csrf_token %}
+                      <button class="smallbtn red" type="submit">Retirer</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="serif" style="margin-top:0;color:var(--brown)">Récapitulatif</h2>
+
+        <form method="post" action="{% url 'cart:apply_promo' %}" style="display:flex;gap:8px;margin-bottom:14px">
+          {% csrf_token %}
+          <input type="text" name="code" placeholder="Code promo (ex. BIENVENUE)" value="{% if promo %}{{ promo.code }}{% endif %}" style="flex:1;border:1px solid var(--line);border-radius:9px;padding:10px">
+          <button class="btn light" type="submit">Appliquer</button>
+        </form>
+        {% if promo %}
+          <form method="post" action="{% url 'cart:remove_promo' %}" style="margin-bottom:12px">
+            {% csrf_token %}
+            <span class="badge green">Code {{ promo.code }} actif</span>
+            <button type="submit" class="smallbtn" style="margin-left:6px">Retirer</button>
+          </form>
+        {% endif %}
+
+        <div class="sum-line"><span>Sous-total produits</span><span>{{ subtotal|intcomma }} FCFA</span></div>
+        {% if discount %}
+          <div class="sum-line" style="color:var(--green)"><span>Remise ({{ promo.code }})</span><span>− {{ discount|intcomma }} FCFA</span></div>
+        {% endif %}
+        <div class="sum-line total"><span>Total hors livraison</span><span>{{ net_subtotal|intcomma }} FCFA</span></div>
+
+        <p style="font-size:12px;color:var(--muted);line-height:1.6">
+          Aucun compte client requis. Les frais de livraison et la règle de paiement s'afficheront à l'étape suivante selon votre zone.
+        </p>
+        <a class="btn green" style="width:100%" href="{% url 'orders:checkout' %}">Passer la commande →</a>
+        <a class="btn light" style="width:100%;margin-top:8px" href="{% url 'catalog:home' %}#boutique">Continuer mes achats</a>
+      </div>
+    </div>
+  {% else %}
+    <div class="card" style="text-align:center;padding:42px">
+      <p style="color:var(--muted);margin-bottom:18px">Votre panier est vide pour le moment.</p>
+      <a class="btn" href="{% url 'catalog:home' %}#boutique">Découvrir le catalogue</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

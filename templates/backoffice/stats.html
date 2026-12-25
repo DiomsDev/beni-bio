@@ -1,0 +1,188 @@
+{% extends "backoffice/base_admin.html" %}
+{% load humanize %}
+
+{% block admin_content %}
+<section class="stats-overview" aria-label="Indicateurs de vente">
+  <div class="stats-metric revenue-metric">
+    <span class="stats-metric-icon" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
+    <div class="stats-metric-content">
+      <span class="stats-label">Chiffre d'affaires cumulé</span>
+      <strong>{{ total_revenue|intcomma }} <small>FCFA</small></strong>
+      <span class="stats-caption"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Commandes non annulées</span>
+    </div>
+  </div>
+  <div class="stats-metric orders-metric">
+    <span class="stats-metric-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+    <div class="stats-metric-content">
+      <span class="stats-label">Commandes non annulées</span>
+      <strong>{{ total_orders }}</strong>
+      <span class="stats-caption"><i class="fa-solid fa-globe" aria-hidden="true"></i> Toutes zones confondues</span>
+    </div>
+  </div>
+</section>
+
+<section class="stats-charts" aria-label="Graphiques des ventes">
+  <article class="panel stats-chart-panel sales-trend-panel">
+    <div class="panel-head stats-chart-head">
+      <div>
+        <span class="panel-kicker">Tendance</span>
+        <h2>Évolution des ventes</h2>
+        <p>Chiffre d'affaires et commandes · 30 derniers jours</p>
+      </div>
+      <span class="stats-count"><i class="fa-regular fa-calendar" aria-hidden="true"></i> 30 jours</span>
+    </div>
+    {% if sales_chart_has_data %}
+      <div class="chart-container trend-chart-container">
+        <canvas id="sales-trend-chart" role="img" aria-label="Graphique du chiffre d'affaires et du nombre de commandes sur les 30 derniers jours"></canvas>
+      </div>
+    {% else %}
+      <div class="chart-empty">
+        <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+        <strong>Aucune vente sur les 30 derniers jours</strong>
+        <span>Le graphique apparaîtra dès qu'une commande sera enregistrée.</span>
+      </div>
+    {% endif %}
+  </article>
+
+  <article class="panel stats-chart-panel products-chart-panel">
+    <div class="panel-head stats-chart-head">
+      <div>
+        <span class="panel-kicker">Performance du catalogue</span>
+        <h2>Meilleures ventes</h2>
+        <p>Classement par unités vendues</p>
+      </div>
+      {% if top_products %}
+        <span class="stats-count"><i class="fa-solid fa-ranking-star" aria-hidden="true"></i> Top {{ top_products|length }}</span>
+      {% endif %}
+    </div>
+    {% if product_chart_data %}
+      <div class="chart-container products-chart-container">
+        <canvas id="top-products-chart" role="img" aria-label="Graphique des produits les plus vendus par nombre d'unités"></canvas>
+      </div>
+    {% else %}
+      <div class="chart-empty">
+        <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+        <strong>Aucun produit vendu</strong>
+        <span>Les meilleures ventes s'afficheront ici.</span>
+      </div>
+    {% endif %}
+  </article>
+</section>
+
+{{ sales_chart_data|json_script:"sales-chart-data" }}
+{{ product_chart_data|json_script:"product-chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  (() => {
+    const sales = JSON.parse(document.getElementById("sales-chart-data").textContent);
+    const products = JSON.parse(document.getElementById("product-chart-data").textContent);
+    const numberFormat = new Intl.NumberFormat("fr-FR");
+
+    Chart.defaults.font.family = "'DM Sans', sans-serif";
+    Chart.defaults.color = "#82776d";
+
+    const salesCanvas = document.getElementById("sales-trend-chart");
+    if (salesCanvas) {
+      new Chart(salesCanvas, {
+        type: "line",
+        data: {
+          labels: sales.map((day) => day.label),
+          datasets: [
+            {
+              label: "Chiffre d'affaires (FCFA)",
+              data: sales.map((day) => day.revenue),
+              borderColor: "#667653",
+              backgroundColor: "rgba(102, 118, 83, 0.12)",
+              borderWidth: 2.5,
+              pointRadius: 2,
+              pointHoverRadius: 5,
+              pointBackgroundColor: "#667653",
+              fill: true,
+              tension: 0.35,
+              yAxisID: "revenue"
+            },
+            {
+              label: "Commandes",
+              data: sales.map((day) => day.orders),
+              borderColor: "#b78352",
+              backgroundColor: "#b78352",
+              borderWidth: 2,
+              pointRadius: 2,
+              pointHoverRadius: 5,
+              pointBackgroundColor: "#b78352",
+              fill: false,
+              tension: 0.35,
+              yAxisID: "orders"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "top", align: "end", labels: { usePointStyle: true, boxWidth: 7, boxHeight: 7, padding: 18 } },
+            tooltip: {
+              callbacks: {
+                label: (context) => `${context.dataset.label}: ${numberFormat.format(context.raw)}${context.dataset.yAxisID === "revenue" ? " FCFA" : ""}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 10, maxRotation: 0 } },
+            revenue: {
+              type: "linear",
+              position: "left",
+              beginAtZero: true,
+              grid: { color: "rgba(73, 51, 38, 0.07)" },
+              ticks: { callback: (value) => numberFormat.format(value) }
+            },
+            orders: {
+              type: "linear",
+              position: "right",
+              beginAtZero: true,
+              grid: { drawOnChartArea: false },
+              ticks: { precision: 0, stepSize: 1 }
+            }
+          }
+        }
+      });
+    }
+
+    const productsCanvas = document.getElementById("top-products-chart");
+    if (productsCanvas) {
+      new Chart(productsCanvas, {
+        type: "bar",
+        data: {
+          labels: products.map((product) => product.label),
+          datasets: [{
+            label: "Unités vendues",
+            data: products.map((product) => product.units_sold),
+            backgroundColor: "#71825c",
+            hoverBackgroundColor: "#536641",
+            borderRadius: 5,
+            barThickness: 18
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (context) => `${numberFormat.format(context.raw)} unité${context.raw === 1 ? "" : "s"}`
+              }
+            }
+          },
+          scales: {
+            x: { beginAtZero: true, grid: { color: "rgba(73, 51, 38, 0.07)" }, ticks: { precision: 0, stepSize: 1 } },
+            y: { grid: { display: false }, ticks: { autoSkip: false } }
+          }
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

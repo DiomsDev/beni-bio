@@ -1,0 +1,61 @@
+{% extends "backoffice/base_admin.html" %}
+{% load humanize %}
+
+{% block admin_content %}
+<div class="card" style="max-width:680px;margin:0 auto">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+    <div>
+      <h2 class="serif" style="margin:0;color:var(--brown)">{{ SHOP_NAME }}</h2>
+      <small style="color:var(--muted)">{{ SHOP_ADDRESS }} • WhatsApp {{ SHOP_WHATSAPP_DISPLAY }}</small>
+    </div>
+    <div style="text-align:right">
+      <strong>Facture {{ order.order_number }}</strong><br>
+      <small style="color:var(--muted)">{{ order.created_at|date:"d/m/Y H:i" }}</small>
+    </div>
+  </div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+  <p style="font-size:13px;line-height:1.7">
+    <strong>Client :</strong> {{ order.customer_name }} ({{ order.customer_phone }})<br>
+    <strong>Zone :</strong> {{ order.delivery_zone.name }}<br>
+    <strong>Adresse :</strong> {{ order.delivery_address }}
+  </p>
+
+  <table style="margin:14px 0">
+    <thead>
+      <tr><th>Produit</th><th>Qté</th><th>PU</th><th>Total</th></tr>
+    </thead>
+    <tbody>
+      {% for item in order.items.all %}
+        <tr>
+          <td>{{ item.product_name_snapshot }} ({{ item.variant_label_snapshot }})</td>
+          <td>{{ item.quantity }}</td>
+          <td>{{ item.unit_price_fcfa_snapshot|intcomma }} FCFA</td>
+          <td>{{ item.line_total_fcfa|intcomma }} FCFA</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="sum-line"><span>Sous-total produits</span><span>{{ order.subtotal_fcfa|intcomma }} FCFA</span></div>
+  {% if order.discount_fcfa %}
+    <div class="sum-line"><span>Remise</span><span>− {{ order.discount_fcfa|intcomma }} FCFA</span></div>
+  {% endif %}
+  <div class="sum-line">
+    <span>Livraison</span>
+    <span>{% if order.shipping_fee_fcfa is not None %}{{ order.shipping_fee_fcfa|intcomma }} FCFA{% else %}À calculer{% endif %}</span>
+  </div>
+  <div class="sum-line total">
+    <span>Total</span>
+    <span>{% if order.total_fcfa is not None %}{{ order.total_fcfa|intcomma }} FCFA{% else %}À confirmer{% endif %}</span>
+  </div>
+  <p style="font-size:12px;color:var(--muted)">
+    Mode de paiement : {{ order.get_payment_method_display }}
+    {% if order.payment_reference %} • Réf : {{ order.payment_reference }}{% endif %}
+  </p>
+
+  <div class="noprint" style="display:flex;gap:10px;margin-top:18px">
+    <button class="btn" onclick="window.print()">Imprimer la facture</button>
+    <a class="btn light" href="{% url 'backoffice:orders_list' %}">Retour aux commandes</a>
+  </div>
+</div>
+{% endblock %}

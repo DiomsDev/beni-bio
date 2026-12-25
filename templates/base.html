@@ -1,0 +1,75 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ SHOP_NAME }} — Produits naturels, bio & artisanaux{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'css/beni_bio.css' %}">
+</head>
+<body>
+  <div class="topbar">
+    Livraison à Abidjan et partout en Côte d'Ivoire • Expédition internationale possible • Bienvenue chez {{ SHOP_NAME }}
+  </div>
+
+  <header class="nav">
+    <a class="brand" href="{% url 'catalog:home' %}">
+      {{ SHOP_NAME }}<small>{{ SHOP_TAGLINE|upper }}</small>
+    </a>
+    <nav class="navlinks">
+      <a href="{% url 'catalog:home' %}#accueil">Accueil</a>
+      <a href="{% url 'catalog:home' %}#categories">Catégories</a>
+      <a href="{% url 'catalog:home' %}#boutique">Boutique</a>
+      <a href="{% url 'catalog:home' %}#apropos">À propos</a>
+      <a href="{% url 'catalog:home' %}#contact">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="iconbtn" href="{% url 'cart:detail' %}"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> Panier <strong>({{ cart_count }})</strong></a>
+      {% if user.is_authenticated and user.is_staff %}
+        <a class="btn light" href="{% url 'backoffice:dashboard' %}">Gestion</a>
+      {% else %}
+        <a class="btn" href="{% url 'orders:checkout' %}">Commander</a>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="messages-wrap">
+      {% for message in messages %}
+        <div class="alert {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer" id="contact">
+    <div>
+      <div class="brand" style="color:#fff">{{ SHOP_NAME }}</div>
+      <p>Produits naturels, bio et artisanaux.<br>{{ SHOP_ADDRESS }}</p>
+    </div>
+    <div>
+      <strong>Navigation</strong>
+      <a href="{% url 'catalog:home' %}">Accueil</a>
+      <a href="{% url 'catalog:home' %}#boutique">Boutique</a>
+      <a href="{% url 'cart:detail' %}">Mon panier</a>
+      <a href="{% url 'backoffice:login' %}">Espace administration</a>
+    </div>
+    <div>
+      <strong>Contact</strong>
+      <p>WhatsApp : {{ SHOP_WHATSAPP_DISPLAY }}</p>
+      <a href="{{ SHOP_WHATSAPP_URL }}" target="_blank" rel="noopener">Écrire sur WhatsApp →</a>
+      <a href="{{ SHOP_INSTAGRAM_URL }}" target="_blank" rel="noopener">Instagram : O_naturel_225</a>
+      <a href="{{ SHOP_TIKTOK_URL }}" target="_blank" rel="noopener">TikTok : O'naturel7</a>
+      <a href="{{ SHOP_FACEBOOK_URL }}" target="_blank" rel="noopener">Facebook : Béni BIO</a>
+    </div>
+  </footer>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

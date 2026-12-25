@@ -1,0 +1,46 @@
+{% extends "backoffice/base_admin.html" %}
+{% load humanize %}
+
+{% block admin_content %}
+<div class="grid-2">
+  <div class="panel">
+    <h2>Codes promo</h2>
+    <div class="table-wrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Code</th><th>Remise</th><th>Utilisations</th><th>État</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for p in promos %}
+            <tr>
+              <td><strong>{{ p.code }}</strong></td>
+              <td>{{ p.discount_value }}{% if p.discount_type == 'percent' %} %{% else %} FCFA{% endif %}</td>
+              <td>{{ p.times_used }}{% if p.usage_limit %} / {{ p.usage_limit }}{% endif %}</td>
+              <td><span class="badge {% if p.is_active %}green{% else %}red{% endif %}">{% if p.is_active %}Actif{% else %}Inactif{% endif %}</span></td>
+              <td>
+                <form method="post" action="{% url 'backoffice:promo_toggle' p.pk %}">
+                  {% csrf_token %}
+                  <button class="smallbtn" type="submit">{% if p.is_active %}Désactiver{% else %}Activer{% endif %}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <form class="panel" method="post">
+    {% csrf_token %}
+    <h2>Créer un code promo</h2>
+    <div style="margin-top:12px">
+      {% for field in form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button class="btn" type="submit">Créer le code</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

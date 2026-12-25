@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block content %}
+<section class="hero" id="accueil">
+  <div class="hero-copy">
+    <div class="eyebrow">Le meilleur de la nature</div>
+    <h1 class="serif">Prenez soin de vous, naturellement.</h1>
+    <p>Huiles, beurres, savons, poudres et soins pour les cheveux, le visage et le corps. Des produits artisanaux choisis avec attention, depuis Attécoubé jusqu'à chez vous.</p>
+    <div class="hero-actions">
+      <a class="btn" href="#boutique">Découvrir la boutique <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+      <a class="btn light" href="{{ SHOP_WHATSAPP_URL }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Nous contacter</a>
+    </div>
+    <div class="hero-promises">
+      <span><i class="fa-solid fa-leaf" aria-hidden="true"></i> Sélection artisanale</span>
+      <span><i class="fa-solid fa-truck-fast" aria-hidden="true"></i> Livraison en Côte d'Ivoire</span>
+    </div>
+  </div>
+  <div class="hero-visual" role="img" aria-label="Illustration des soins naturels BENI BIO">
+    <span class="hero-scene-orbit"></span>
+    <span class="hero-leaf hero-leaf-one"></span>
+    <span class="hero-leaf hero-leaf-two"></span>
+    <div class="hero-pack hero-pack-oil" aria-hidden="true">
+      <span class="pack-cap"></span>
+      <span class="pack-body">
+        <span class="pack-label"><small>BENI BIO</small><strong>HUILE<br>D'OLIVE</strong><i></i></span>
+      </span>
+    </div>
+    <div class="hero-pack hero-pack-butter" aria-hidden="true">
+      <span class="pack-lid"></span>
+      <span class="pack-body">
+        <span class="pack-label"><small>BENI BIO</small><strong>BEURRE<br>DE KARITÉ</strong><i></i></span>
+      </span>
+    </div>
+    <div class="hero-pack hero-pack-soap" aria-hidden="true">
+      <span class="pack-label"><small>BENI BIO</small><strong>SAVON<br>ARTISANAL</strong><i></i></span>
+    </div>
+  </div>
+</section>
+
+<section class="promise-strip" aria-label="Les engagements BENI BIO">
+  <div><i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i><span><strong>7 ans d'expérience</strong><small>Le savoir-faire artisanal BENI BIO</small></span></div>
+  <div><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span><strong>Une boutique à Attécoubé</strong><small>Un commerce local, proche de vous</small></span></div>
+  <div><i class="fa-solid fa-box-open" aria-hidden="true"></i><span><strong>Commande facile</strong><small>Parcourez le catalogue en ligne</small></span></div>
+</section>
+
+<section class="section" id="categories">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Explorer</div>
+      <h2>Nos catégories</h2>
+    </div>
+    <p>Toute la gamme {{ SHOP_NAME }}, par famille de produits.</p>
+  </div>
+  <div class="categories">
+    <a class="cat-tile {% if not selected_cat %}active{% endif %}" href="{% url 'catalog:home' %}#boutique">
+      <span class="cat-icon"><i class="fa-solid fa-border-all" aria-hidden="true"></i></span>
+      <span class="cat-arrow"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+      <h3>Toutes les catégories</h3>
+      <span class="cat-description">Tout le catalogue</span>
+    </a>
+    {% for cat in categories %}
+      <a class="cat-tile {% if selected_cat == cat.slug %}active{% endif %}" href="?cat={{ cat.slug }}#boutique">
+        <span class="cat-icon">
+          {% if "poudre" in cat.name|lower %}<i class="fa-solid fa-mortar-pestle" aria-hidden="true"></i>
+          {% elif "huile" in cat.name|lower %}<i class="fa-solid fa-droplet" aria-hidden="true"></i>
+          {% elif "savon" in cat.name|lower %}<i class="fa-solid fa-soap" aria-hidden="true"></i>
+          {% elif "cheveux" in cat.name|lower %}<i class="fa-solid fa-spa" aria-hidden="true"></i>
+          {% else %}<i class="fa-solid fa-leaf" aria-hidden="true"></i>{% endif %}
+        </span>
+        <span class="cat-arrow"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+        <h3>{{ cat.name }}</h3>
+        <span class="cat-description">{{ cat.active_products_count }} produits{% if cat.subtitle %} · {{ cat.subtitle }}{% endif %}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section white" id="boutique">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Notre sélection</div>
+      <h2>Les produits {{ SHOP_NAME }}</h2>
+    </div>
+    <p>{{ page_obj.paginator.count }} produit{% if page_obj.paginator.count != 1 %}s{% endif %} · Commande rapide sans compte</p>
+  </div>
+
+  <form class="toolbar" method="get" action="{% url 'catalog:home' %}#boutique">
+    <input type="text" name="q" value="{{ q }}" placeholder="Rechercher un produit...">
+    <select name="cat" onchange="this.form.submit()">
+      <option value="">Toutes les catégories</option>
+      {% for cat in categories %}
+        <option value="{{ cat.slug }}" {% if selected_cat == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="sort" onchange="this.form.submit()">
+      <option value="">Trier par</option>
+      <option value="asc" {% if sort == 'asc' %}selected{% endif %}>Prix croissant</option>
+      <option value="desc" {% if sort == 'desc' %}selected{% endif %}>Prix décroissant</option>
+    </select>
+    <button class="btn" type="submit">Filtrer</button>
+    {% if q or selected_cat or sort %}
+      <a class="btn light" href="{% url 'catalog:home' %}#boutique">Réinitialiser</a>
+    {% endif %}
+  </form>
+
+  <div class="products">
+    {% for product in products %}
+      <article class="product">
+        <a href="{% url 'catalog:product_detail' product.slug %}" class="product-img" style="text-decoration:none">
+          {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
+          {% else %}
+            <div class="ph product-placeholder">
+              <i class="fa-solid fa-leaf" aria-hidden="true"></i>
+              <span>{{ SHOP_NAME }}</span>
+              <small>{{ product.category.name }}</small>
+            </div>
+          {% endif %}
+          <span class="cat-pill">{{ product.category.name }}</span>
+        </a>
+        <div class="product-body">
+          <small>
+            {{ SHOP_NAME }}
+            {% if product.stock_quantity == 0 %}
+              <span class="flag" style="background:#f9e9e6;color:#a34c40">Rupture</span>
+            {% endif %}
+          </small>
+          <h3><a href="{% url 'catalog:product_detail' product.slug %}">{{ product.name }}</a></h3>
+          <p>{{ product.short_description|truncatechars:95 }}</p>
+
+          <form method="post" action="{% url 'cart:add' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}#boutique">
+            {% with variants=product.variants.all %}
+              {% if variants|length > 1 %}
+                <select class="variant" name="variant_id">
+                  {% for v in variants %}
+                    <option value="{{ v.pk }}">{{ v.label }} — {{ v.price_fcfa|intcomma }} FCFA</option>
+                  {% endfor %}
+                </select>
+              {% elif variants|length == 1 %}
+                <input type="hidden" name="variant_id" value="{{ variants.0.pk }}">
+                <div style="font-size:11px;color:var(--muted);margin-bottom:10px">{{ variants.0.label }}</div>
+              {% endif %}
+              <div class="price-row">
+                <span class="price">
+                  {% if variants|length > 1 %}dès {% endif %}{{ product.lowest_price|default:0|intcomma }} FCFA
+                </span>
+                {% if product.stock_quantity > 0 and variants %}
+                  <button class="add" type="submit" title="Ajouter au panier" aria-label="Ajouter au panier">+</button>
+                {% else %}
+                  <span class="badge red">Indisponible</span>
+                {% endif %}
+              </div>
+            {% endwith %}
+          </form>
+        </div>
+      </article>
+    {% empty %}
+      <p style="grid-column:1/-1;text-align:center;color:var(--muted);padding:30px">Aucun produit ne correspond à votre recherche.</p>
+    {% endfor %}
+  </div>
+  {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="store-pagination" aria-label="Pagination des produits">
+      <span class="store-pagination-summary">Affichage {{ page_obj.start_index }}–{{ page_obj.end_index }} sur {{ page_obj.paginator.count }} produits</span>
+      <div class="store-pagination-controls">
+        {% if page_obj.has_previous %}
+          <a class="store-page-button" href="?q={{ q|urlencode }}&amp;cat={{ selected_cat|urlencode }}&amp;sort={{ sort|urlencode }}&amp;page={{ page_obj.previous_page_number }}#boutique" aria-label="Page précédente">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Précédent
+          </a>
+        {% else %}
+          <span class="store-page-button is-disabled"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Précédent</span>
+        {% endif %}
+        <span class="store-page-number">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="store-page-button" href="?q={{ q|urlencode }}&amp;cat={{ selected_cat|urlencode }}&amp;sort={{ sort|urlencode }}&amp;page={{ page_obj.next_page_number }}#boutique" aria-label="Page suivante">
+            Suivant <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </a>
+        {% else %}
+          <span class="store-page-button is-disabled">Suivant <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+        {% endif %}
+      </div>
+    </nav>
+  {% endif %}
+</section>
+
+<section class="banner">
+  <div>
+    <h2>La beauté au naturel commence ici.</h2>
+    <p>Commande simple, sans création de compte. Paiement à la livraison à Abidjan.</p>
+  </div>
+  <a class="btn light" href="{% url 'cart:detail' %}">Voir mon panier ({{ cart_count }})</a>
+</section>
+
+<section class="section about" id="apropos">
+  <div>
+    <div class="eyebrow">Notre histoire</div>
+    <h2 class="serif">Bienvenue chez {{ SHOP_NAME }}</h2>
+    <p style="line-height:1.9;color:var(--muted)">
+      Depuis 7 ans, {{ SHOP_NAME }} accompagne sa clientèle avec des produits naturels, bio et artisanaux pour les femmes et les hommes. Notre boutique en ligne vous permet de découvrir tout le catalogue et de commander simplement depuis votre téléphone.
+    </p>
+  </div>
+  <div class="about-card">
+    « Oui à la peau naturelle, oui aux cheveux crépus, non à la dépigmentation. »<br><br>
+    <strong style="color:var(--brown)">{{ SHOP_NAME }}</strong><br>
+    <small>{{ SHOP_TAGLINE }}</small>
+  </div>
+</section>
+{% endblock %}

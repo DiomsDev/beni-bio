@@ -1,0 +1,159 @@
+{% extends "backoffice/base_admin.html" %}
+{% load humanize %}
+
+{% block admin_content %}
+<div class="dashboard-welcome">
+  <div>
+    <span class="dashboard-kicker">Vue d'ensemble</span>
+    <h2>Bonjour, {{ request.user.first_name|default:request.user.username }}</h2>
+    <p>Voici ce qui se passe sur votre boutique aujourd'hui.</p>
+  </div>
+  <div class="dashboard-date">
+    <span>AUJOURD'HUI</span>
+    <strong>{% now "d F Y" %}</strong>
+  </div>
+</div>
+
+<div class="stats dashboard-stats">
+  <div class="stat stat-orders">
+    <div class="stat-icon" aria-hidden="true">
+      <i class="fa-solid fa-clipboard-list"></i>
+    </div>
+    <div>
+      <small>Commandes du jour</small>
+      <strong>{{ orders_today }}</strong>
+      <em>{{ total_orders }} commande{% if total_orders > 1 %}s{% endif %} au total</em>
+    </div>
+  </div>
+  <div class="stat stat-revenue">
+    <div class="stat-icon" aria-hidden="true">
+      <i class="fa-solid fa-chart-line"></i>
+    </div>
+    <div>
+      <small>Chiffre d'affaires</small>
+      <strong>{{ revenue|intcomma }}</strong>
+      <em>Hors commandes annulées</em>
+    </div>
+  </div>
+  <div class="stat stat-products">
+    <div class="stat-icon" aria-hidden="true">
+      <i class="fa-solid fa-box-open"></i>
+    </div>
+    <div>
+      <small>Produits actifs</small>
+      <strong>{{ active_products }}</strong>
+      <em>Dans le catalogue</em>
+    </div>
+  </div>
+  <div class="stat stat-stock">
+    <div class="stat-icon" aria-hidden="true">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+    </div>
+    <div>
+      <small>Stocks faibles</small>
+      <strong>{{ low_stock_products|length }}</strong>
+      <em>À réapprovisionner</em>
+    </div>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+<div class="panel notifications-panel">
+  <div class="panel-head">
+    <div>
+      <span class="panel-kicker">Activité</span>
+      <h2>Notifications</h2>
+    </div>
+    <span class="live-badge"><i></i> Temps réel</span>
+  </div>
+  <div class="notification-list">
+    {% for o in waiting_orders %}
+    <div class="notification-item">
+      <span class="notification-dot waiting" aria-hidden="true">
+        <i class="fa-solid fa-clock"></i>
+      </span>
+      <div>
+        <strong>Commande {{ o.order_number }}</strong>
+        <p>{{ o.customer_name }} · {{ o.delivery_zone.name }}</p>
+      </div>
+      <span class="badge red">{{ o.get_status_display }}</span>
+    </div>
+    {% endfor %}
+    {% for p in low_stock_products|slice:":6" %}
+    <div class="notification-item">
+      <span class="notification-dot stock" aria-hidden="true">
+        <i class="fa-solid fa-boxes-stacked"></i>
+      </span>
+      <div>
+        <strong>{{ p.name }}</strong>
+        <p>{{ p.stock_quantity }} restant(s) · seuil {{ p.low_stock_threshold }}</p>
+      </div>
+      <span class="badge">Stock faible</span>
+    </div>
+    {% endfor %}
+    {% if not waiting_orders and not low_stock_products %}
+    <div class="empty-notifications">
+      <span aria-hidden="true">
+        <i class="fa-solid fa-circle-check"></i>
+      </span>
+      <p>Aucune alerte pour le moment.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel quick-actions-panel">
+  <div class="panel-head">
+    <div>
+      <span class="panel-kicker">Raccourcis</span>
+      <h2>Actions rapides</h2>
+    </div>
+  </div>
+  <div class="quick-actions">
+    <a href="{% url 'backoffice:product_create' %}">
+      <span class="quick-icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+      <div><strong>Nouveau produit</strong><small>Ajouter au catalogue</small></div>
+      <span class="quick-arrow" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+    </a>
+    <a href="{% url 'backoffice:orders_list' %}">
+      <span class="quick-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+      <div><strong>Voir les commandes</strong><small>Gérer les ventes</small></div>
+      <span class="quick-arrow" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+    </a>
+    <a href="{% url 'backoffice:stock_list' %}">
+      <span class="quick-icon" aria-hidden="true"><i class="fa-solid fa-boxes-stacked"></i></span>
+      <div><strong>Gérer les stocks</strong><small>Mettre à jour</small></div>
+      <span class="quick-arrow" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+    </a>
+  </div>
+</div>
+</div>
+
+<div class="panel recent-orders-panel">
+  <div class="panel-head">
+    <h2>Commandes récentes</h2>
+    <a class="smallbtn" href="{% url 'backoffice:orders_list' %}">Voir toutes</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>N°</th><th>Client</th><th>Zone</th><th>Total</th><th>Statut</th><th>Facture</th></tr>
+      </thead>
+      <tbody>
+        {% for o in recent_orders %}
+          <tr>
+            <td><strong>{{ o.order_number }}</strong></td>
+            <td>{{ o.customer_name }}</td>
+            <td>{{ o.delivery_zone.name }}</td>
+            <td>{% if o.total_fcfa is not None %}{{ o.total_fcfa|intcomma }} FCFA{% else %}À calculer{% endif %}</td>
+            <td><span class="badge {% if 'attente' in o.get_status_display|lower or o.status == 'cancelled' %}red{% else %}green{% endif %}">{{ o.get_status_display }}</span></td>
+            <td><a class="smallbtn" href="{% url 'backoffice:order_invoice' o.pk %}">Facture</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" style="text-align:center;color:var(--muted)">Aucune commande enregistrée.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

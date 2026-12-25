@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}{{ product.name }} — {{ SHOP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <p style="margin-bottom:18px"><a href="{% url 'catalog:home' %}#boutique" class="smallbtn">← Retour au catalogue</a></p>
+
+  <div class="card grid-2">
+    <div class="product-img" style="height:340px;border-radius:12px">
+      {% if product.image %}
+        <img src="{{ product.image.url }}" alt="{{ product.name }}">
+      {% else %}
+        <div class="ph" style="font-size:68px">{{ product.name|slice:":1"|upper }}</div>
+      {% endif %}
+      <span class="cat-pill">{{ product.category.name }}</span>
+    </div>
+
+    <div>
+      <div class="eyebrow">{{ product.category.name }}</div>
+      <h1 class="serif" style="color:var(--brown);margin:8px 0 12px">{{ product.name }}</h1>
+      <p style="color:var(--muted);line-height:1.7">{{ product.short_description }}</p>
+
+      {% if product.composition %}
+        <div class="notice"><strong>Composition :</strong> {{ product.composition }}</div>
+      {% endif %}
+      {% if product.usage_instructions %}
+        <div class="notice"><strong>Mode d'emploi :</strong> {{ product.usage_instructions }}</div>
+      {% endif %}
+      {% if product.is_traditional_medicine %}
+        <p style="font-size:12px;color:var(--muted)">Produit traditionnel artisanal — sans promesse de guérison.</p>
+      {% endif %}
+
+      <p style="margin:12px 0">
+        {% if product.stock_quantity > 0 %}
+          <span class="badge green">En stock</span>
+        {% else %}
+          <span class="badge red">Rupture de stock</span>
+        {% endif %}
+      </p>
+
+      <form method="post" action="{% url 'cart:add' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'cart:detail' %}">
+        <div class="field">
+          <label>Choisir le format / la variante</label>
+          <select name="variant_id">
+            {% for v in product.variants.all %}
+              <option value="{{ v.pk }}">{{ v.label }} — {{ v.price_fcfa|intcomma }} FCFA</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field" style="max-width:140px">
+          <label>Quantité</label>
+          <input type="number" name="quantity" value="1" min="1" max="{{ product.stock_quantity|default:1 }}">
+        </div>
+        {% if product.stock_quantity > 0 %}
+          <button class="btn" type="submit">Ajouter au panier</button>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

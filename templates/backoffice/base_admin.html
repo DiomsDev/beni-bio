@@ -1,0 +1,59 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page_title|default:"Administration" }} — {{ SHOP_NAME }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'css/beni_bio.css' %}">
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="sidebar noprint">
+    <a class="brand" href="{% url 'backoffice:dashboard' %}">
+      {{ SHOP_NAME }}<small style="color:#c8b69f">ADMINISTRATION</small>
+    </a>
+    <div class="side-label">MENU PRINCIPAL</div>
+    <a class="side-link {% if active_nav == 'dashboard' %}active{% endif %}" href="{% url 'backoffice:dashboard' %}"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i>Tableau de bord</a>
+    <a class="side-link {% if active_nav == 'orders' %}active{% endif %}" href="{% url 'backoffice:orders_list' %}"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>Commandes</a>
+    <a class="side-link {% if active_nav == 'products' %}active{% endif %}" href="{% url 'backoffice:products_list' %}"><i class="fa-solid fa-box-open" aria-hidden="true"></i>Produits</a>
+    <a class="side-link {% if active_nav == 'categories' %}active{% endif %}" href="{% url 'backoffice:categories_list' %}"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Catégories</a>
+    <a class="side-link {% if active_nav == 'stock' %}active{% endif %}" href="{% url 'backoffice:stock_list' %}"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>Stocks</a>
+    <a class="side-link {% if active_nav == 'delivery' %}active{% endif %}" href="{% url 'backoffice:delivery_settings' %}"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i>Livraisons</a>
+    <a class="side-link {% if active_nav == 'promos' %}active{% endif %}" href="{% url 'backoffice:promos_list' %}"><i class="fa-solid fa-tags" aria-hidden="true"></i>Promotions</a>
+    <a class="side-link {% if active_nav == 'customers' %}active{% endif %}" href="{% url 'backoffice:customers_list' %}"><i class="fa-solid fa-users" aria-hidden="true"></i>Clients</a>
+    <a class="side-link {% if active_nav == 'stats' %}active{% endif %}" href="{% url 'backoffice:stats' %}"><i class="fa-solid fa-chart-column" aria-hidden="true"></i>Statistiques</a>
+    <div class="side-label">BOUTIQUE</div>
+    <a class="side-link" href="{% url 'catalog:home' %}"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>Voir la boutique</a>
+  </aside>
+
+  <main class="admin-main">
+    <div class="admin-top noprint">
+      <div>
+        <div class="eyebrow">Espace de gestion</div>
+        <h1>{{ page_title|default:"Administration" }}</h1>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:12px;color:var(--muted)">{{ request.user.username }}</span>
+        <form method="post" action="{% url 'backoffice:logout' %}">
+          {% csrf_token %}
+          <button class="smallbtn" type="submit">Déconnexion</button>
+        </form>
+      </div>
+    </div>
+
+    {% if messages %}
+      <div class="noprint">
+        {% for message in messages %}
+          <div class="alert {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block admin_content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{% extends "backoffice/base_admin.html" %}
+
+{% block admin_content %}
+<div class="panel">
+  <h2>État des stocks</h2>
+  <div class="table-wrap" style="margin-top:12px">
+    <table>
+      <thead><tr><th>Produit</th><th>Catégorie</th><th>Stock</th><th>Seuil alerte</th><th>État</th><th>Mettre à jour</th></tr></thead>
+      <tbody>
+        {% for p in products %}
+          <tr>
+            <td><strong>{{ p.name }}</strong></td>
+            <td>{{ p.category.name }}</td>
+            <td>{{ p.stock_quantity }}</td>
+            <td>{{ p.low_stock_threshold }}</td>
+            <td><span class="badge {% if p.is_low_stock %}red{% else %}green{% endif %}">{% if p.is_low_stock %}Stock faible{% else %}Disponible{% endif %}</span></td>
+            <td>
+              <form method="post" style="display:flex;gap:6px;align-items:center">
+                {% csrf_token %}
+                <input type="hidden" name="product_id" value="{{ p.pk }}">
+                <input type="number" name="stock_quantity" value="{{ p.stock_quantity }}" min="0" style="width:70px;border:1px solid var(--line);border-radius:6px;padding:5px">
+                <input type="number" name="low_stock_threshold" value="{{ p.low_stock_threshold }}" min="0" style="width:65px;border:1px solid var(--line);border-radius:6px;padding:5px">
+                <button class="smallbtn" type="submit">OK</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

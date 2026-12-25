@@ -1,0 +1,39 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion Administration — {{ SHOP_NAME }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/beni_bio.css' %}">
+</head>
+<body style="display:grid;place-items:center;min-height:100vh;padding:20px">
+  <div class="card" style="width:min(420px,100%)">
+    <div style="text-align:center;margin-bottom:20px">
+      <div class="brand">{{ SHOP_NAME }}<small>ESPACE ADMINISTRATION</small></div>
+    </div>
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="field">
+        <label for="username">Nom d'utilisateur</label>
+        <input id="username" type="text" name="username" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <input id="password" type="password" name="password" required>
+      </div>
+      <button class="btn" style="width:100%" type="submit">Se connecter</button>
+    </form>
+    <p style="text-align:center;margin-top:16px;font-size:12px">
+      <a href="{% url 'catalog:home' %}">← Retour à la boutique</a>
+    </p>
+  </div>
+</body>
+</html>
